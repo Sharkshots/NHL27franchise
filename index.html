@@ -45641,6 +45641,10 @@ body.devPhone.gmTV #emBtn{display:none!important}
 /* free agents who won't sign with you */
 tr.nofa td{opacity:.45}tr.nofa td.pos{opacity:1;position:relative}tr.nofa td.pos::after{content:"❌";position:absolute;right:-4px;top:50%;transform:translateY(-50%);font-size:11px}
 .faNo{background:linear-gradient(90deg,#5a1414,#2a0b0b);border:1px solid #ff6b6b66;border-left:4px solid #ff4d4d;border-radius:8px;padding:10px 12px;margin:0 0 10px}.faNo b{display:block;font:800 13px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.1em;color:#ff9b9b}.faNo span{display:block;font-size:12.5px;margin-top:3px;opacity:.9}
+.faTx{border-radius:8px;padding:9px 12px;margin:0 0 10px;border-left:4px solid}.faTx b{display:block;font:800 13px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.1em}.faTx span{display:block;font-size:12.5px;margin-top:3px;opacity:.9}
+.faTx.up{background:linear-gradient(90deg,#4a3410,#1f1606);border-color:#ffb020}.faTx.up b{color:#ffd27a}.faTx.dn{background:linear-gradient(90deg,#123d24,#081a10);border-color:#3fcf75}.faTx.dn b{color:#8ff0b2}
+.faPf{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;background:#0e1830;border:1px solid #22325a;border-radius:8px;padding:8px 10px;margin:0 0 8px}.faPf span{grid-row:1/3;font-size:22px}.faPf b{font:800 12.5px/1 "Barlow Condensed",sans-serif;letter-spacing:.1em}.faPf small{font-size:11.5px;opacity:.78;line-height:1.3}
+.fpI{font-style:normal;font-size:11px;margin-left:2px}
 
 </style>
 <div id="gm" hidden>
@@ -45707,7 +45711,14 @@ function genName(){const cl=cardLast();let n,i=0;do{n=pick(FIRST)+' '+pick(LAST.
 function ovrRaw(p){return p.pos==='G'?p.gk:p.pos==='F'?.3*p.spd+.35*p.sht+.12*p.hit+.23*p.dek:.32*p.spd+.15*p.sht+.33*p.hit+.2*p.dek}
 const ovr=p=>Math.round(ovrRaw(p));
 const potG=p=>p.pot>=90?'Elite':p.pot>=84?'High':p.pot>=77?'Medium':'Low';
-function arch(p){if(p.pos==='G')return'Goalie';const m={spd:'Speedster',sht:'Sniper',hit:'Enforcer',dek:'Dangler'};let b='spd';for(const k of['sht','hit','dek'])if(p[k]>p[b])b=k;return m[b]}
+function archOld(p){if(p.pos==='G')return'Goalie';const m={spd:'Speedster',sht:'Sniper',hit:'Enforcer',dek:'Dangler'};let b='spd';for(const k of['sht','hit','dek'])if(p[k]>p[b])b=k;return m[b]}
+function arch(p){if(p.pos==='G')return'Goalie';const sk=(p.sht+p.dek)/2,sg=(()=>{try{return sigOf(p)||[]}catch(e){return[]}})();
+ if(p.pos==='D'){if(p.hit>=86&&sk<72)return'Enforcer';if(sk>=p.hit+4)return'Offensive D';if(p.hit>=sk+6)return'Defensive D';return'Two-Way D'}
+ if(p.hit>=84&&sk<72)return'Enforcer';
+ if(sg.includes('pm'))return'Playmaker';if(sg.includes('snipe'))return'Sniper';
+ if(p.hit>=80&&sk>=80&&p.hit>=sk-4)return'Power Forward';if(p.hit>=78&&sk<76)return'Grinder';
+ if(p.sht>=p.dek+3)return'Sniper';if(p.dek>=p.sht+3)return'Playmaker';if(p.spd>=sk+5)return'Speedster';return'Two-Way'}
+function archFam(p){const a=arch(p);return a==='Playmaker'?'Dangler':a==='Power Forward'||a==='Grinder'||a==='Defensive D'?'Enforcer':a==='Offensive D'?'Dangler':a==='Two-Way'||a==='Two-Way D'?archOld(p):a}
 var ask=function(p){const o=ovr(p);let v=Math.max(0,(o-62)/36);v=MINSAL+Math.pow(v,2.2)*19;if(p.age>=33)v*=.75;else if(p.age>=31)v*=.9;if(p.age<=22)v*=.85;if(p.age<25&&p.pot>o+5)v*=1.1;return Math.max(MINSAL,r05(v*capNow()/104))}
 function genPlayer(pos,tgt,age){
  const p={id:L.nid++,cp:pos==='G'?'G':pos==='D'?pick(['LD','RD']):pick(['C','LW','RW']),n:genName(),pos,age:age||ri(20,34),num:ri(2,98),spd:50,sht:50,hit:50,dek:50,gk:40,g:0,a:0,gp:0,sog:0,hits:0,w:0,l:0,sa:0,ga:0,so:0,car:[],sal:1,yrs:1};
@@ -45803,7 +45814,7 @@ function lineIds(t,grp,li){return grp==='F'?[0,1,2].map(k=>t.lines[li*3+k]):[0,1
 function chemKey(ids){return ids.slice().sort((a,b)=>a-b).join('-')}
 function chemOf(t,grp,li){const ids=lineIds(t,grp,li);if(ids.some(x=>x==null))return 0;const ps=ids.map(P);if(ps.some(x=>!x))return 0;let c=40,why=[];
  if(grp==='F'){const want=['C','LW','RW'];let fit=0;ps.forEach((p,k)=>{if(p.cp===want[k])fit++;else c-=(k===0||p.cp==='C')?5:2});c+=fit*5;if(fit===3)why.push('everyone in his natural spot');
-  const a=ps.map(arch);if(a.includes('Sniper')&&a.includes('Dangler')){c+=10;why.push('sniper + playmaker')}if(a.includes('Speedster')&&a.includes('Sniper')){c+=5}
+  const a=ps.map(archFam);if(a.includes('Sniper')&&a.includes('Dangler')){c+=10;why.push('sniper + playmaker')}if(a.includes('Speedster')&&a.includes('Sniper')){c+=5}
   if(a.includes('Enforcer')&&a.filter(x=>x!=='Enforcer').length===2){c+=4;why.push('a grinder to do the dirty work')}if(new Set(a).size===1){c-=8;why.push('too similar')}}
  else{if(ps[0].cp==='LD')c+=6;else c-=3;if(ps[1].cp==='RD')c+=6;else c-=3;const o=ps.map(p=>p.sht+p.dek-2*p.hit);if((o[0]>0)!==(o[1]>0)){c+=12;why.push('puck mover + shutdown D')}else if(o[0]>0&&o[1]>0){c-=4;why.push('both want to rush')}}
  const gt=(L.chem&&L.chem[chemKey(ids)])||0;c+=Math.min(26,gt*.65);if(gt>=10)why.push(gt+' games together');
@@ -46415,7 +46426,7 @@ function hSign(){
  const hd=(k,l,c)=>'<th class="'+(c||'')+(faSort===k?' srt':'')+'"'+(k?' data-fsh="'+k+'"':'')+'>'+l+(faSort===k?' ▾':'')+'</th>';
  const selP=P(window.__faSel)&&L.fa.includes(window.__faSel)?P(window.__faSel):fa[0];
  const rows=fa.slice(0,80).map(p=>{const it=interestOf(p,false),nofa=!!faRefuse(p),col=nofa?'#5a1d1d':it.v>=.55?'#22c55e':it.v>=.35?'#eab308':'#ef4444',rv=faRivals(p),sh=L.short.includes(p.id),fits=askOf(p)<=sp,cf=conf(p);
-  return '<tr data-farow="'+p.id+'" class="'+(nofa?'nofa ':'')+(sh?'sh ':'')+(fits?'':'nofit ')+(selP&&selP.id===p.id?'sel':'')+'"><td class="pos p'+p.pos+'">'+(p.cp||p.pos)+'</td><td class="l"><button class="star'+(sh?' on':'')+'" data-short="'+p.id+'">'+(sh?'★':'☆')+'</button>'+esc(eaShort(p))+(bestV.includes(p.id)?' <i class="bv">VALUE</i>':'')+(sigOf(p).length?' <i class="eaD x" style="width:9px;height:9px"></i>':'')+'</td><td class="l potc">'+potLbl(p)+' <i class="cf '+cf[1]+'">'+cf[0]+'</i></td><td>'+rv+'</td><td><span class="oi"><em style="width:'+Math.round(it.v*100)+'%;background:'+col+'"></em></span></td><td>'+money(askOf(p))+'</td><td>'+p.pref+'</td><td class="srt0"><span class="faO '+ovc(ovr(p))+'">'+ovr(p)+'</span></td><td>'+p.age+'</td></tr>'}).join('');
+  return '<tr data-farow="'+p.id+'" class="'+(nofa?'nofa ':'')+(sh?'sh ':'')+(fits?'':'nofit ')+(selP&&selP.id===p.id?'sel':'')+'"><td class="pos p'+p.pos+'">'+(p.cp||p.pos)+'</td><td class="l"><button class="star'+(sh?' on':'')+'" data-short="'+p.id+'">'+(sh?'★':'☆')+'</button>'+esc(eaShort(p))+' <i class="fpI" title="'+FAPREF[faPref(p)][1]+'">'+FAPREF[faPref(p)][0]+'</i>'+(bestV.includes(p.id)?' <i class="bv">VALUE</i>':'')+(sigOf(p).length?' <i class="eaD x" style="width:9px;height:9px"></i>':'')+'</td><td class="l potc">'+potLbl(p)+' <i class="cf '+cf[1]+'">'+cf[0]+'</i></td><td>'+rv+'</td><td><span class="oi"><em style="width:'+Math.round(it.v*100)+'%;background:'+col+'"></em></span></td><td>'+money(askOf(p))+'</td><td>'+p.pref+'</td><td class="srt0"><span class="faO '+ovc(ovr(p))+'">'+ovr(p)+'</span></td><td>'+p.age+'</td></tr>'}).join('');
  const capB='<div class="faBar"><div><span>Salary Cap</span><b>'+money(capNow())+'</b></div><div><span>Cap Space</span><b class="'+(sp<1?'bad':'')+'">'+money(sp)+'</b></div><div><span>Team Cap Hit</span><b>'+money(payroll(u))+'</b></div><div><span>Contracts</span><b>'+u.ros.length+' / '+MAXROS+'</b></div><div><span>Shortlist</span><b>'+L.short.length+'</b></div><div><span>Fan Hype</span><b>'+Math.round(L.hype||50)+'</b></div></div>';
   h+='<div class="eaLU eaPS eaFA"><div class="faHd">FRANCHISE MODE FREE AGENTS</div><div id="faB">'+(selP?faBanner(selP):'')+'</div>'+faSpot()+tabs+(faPos==='R'?reHtml():fa.length?'<div class="eaPSt"><table><tr>'+hd('','POS')+hd('','PLAYER','l')+hd('pot','POT','l')+hd('','TI')+hd('','ORG INTEREST')+hd('ask','SE')+hd('','YW')+hd('ovr','OVR')+hd('age','AGE')+'</tr>'+rows+'</table></div>':'<p class="help" style="padding:14px;color:#dfe7ff">'+(faQ?'No free agents match “'+esc(faQ)+'”.':faPos==='S'?'Your shortlist is empty. Tap ☆ on a player to track him.':'No free agents match.')+'</p>')+capB+
   '<div class="eaLh"><span><i class="eaKey">CLICK</i>Negotiate</span><span><i class="eaKey">☆</i>Shortlist</span><span><i class="eaKey">HEADER</i>Sort</span>'+(L.phase==='off'&&(L.fad||1)<7?'<span><i class="eaKey">ADVANCE</i>Advance day (above)</span>':'')+'<span style="margin-left:auto">TI = teams interested · SE = salary expected · YW = years wanted</span></div></div>';
@@ -47000,7 +47011,10 @@ function interestOf(p,own){const u=T(L.user),byO=L.teams.slice().sort((a,b)=>tea
  if((L.hype||50)>=70)why.push(['Fans are all in',true]);else if((L.hype||50)<35)why.push(['Fans are frustrated',false]);
  v=clamp(v,0,1);return{v,cont,why,lbl:v>=.75?'Very high':v>=.55?'High':v>=.35?'Medium':v>=.18?'Low':'Very low'}}
 function termPref(p){if(p.tp)return p.tp;const o=ovr(p);p.tp=p.age>=34?1:p.age>=32?ri(1,2):p.age>=29?ri(2,4):p.age<=24&&o>=84?ri(6,8):p.age<=26?ri(3,6):ri(3,5);return p.tp}
-function needAAV(p,own){const it=interestOf(p,own);return{need:Math.min(maxAAV(),Math.max(MINSAL,r05(askOf(p)*(1.2-it.v*.26)*(own?1:(L.phase==='off'&&ovr(p)>=80?1.04:1))))),it}}
+function needAAV(p,own){const it=interestOf(p,own);return{need:Math.min(maxAAV(),Math.max(MINSAL,r05(askOf(p)*(1.2-it.v*.26)*(own?1:(L.phase==='off'&&ovr(p)>=80?1.04:1))*(own?1:faTax(it,p))))),it}}
+function faPref(p){if(!p)return 'win';if(p.fpref)return p.fpref;const h=((p.id||0)*2654435761>>>0)%100,o=ovr(p);p.fpref=p.age<=25&&h<45?'role':p.age>=33&&h<30?'role':h<28?'role':h<48?'money':'win';return p.fpref}
+function faTax(it,p){const c=it&&it.cont!=null?it.cont:.5,f=faPref(p);if(f==='role')return c<.45?.92:c>.8?1.06:1;const t=c<.55?1+(.55-c)*.75:c>.82?.95:1;return f==='money'&&t>1?1+(t-1)*.5:t}
+const FAPREF={win:['🏆','Wants to win','Picks contenders. Bad teams pay extra, and stars won\'t join a loser.'],role:['⏱','Wants a big role','Wants top minutes and to be the guy. Happy to join a rebuild, and gives rebuilding teams a discount.'],money:['💰','Follows the money','Cares most about the cheque. Bad teams pay a little extra.']};
 const AGS={sec:['Wants security','Long term and trade protection matter most.'],money:['Wants money now','Signing bonus cash talks. Clauses matter less.'],win:['Wants to win','A promised big role goes a long way.']};
 function agStyle(p){if(!p.ags)p.ags=pick(['sec','money','win']);return p.ags}
 function promLbl(p){return p.pos==='G'?'Starting job':p.pos==='D'?'Top-4 minutes':'Top-6 role'}
@@ -47015,7 +47029,7 @@ function offerVal(o,p){return o.sal*dealMult(o,p)}
 function priceFor(o,p){const {need}=needAAV(p,o.own);return clamp(Math.ceil(need/dealMult(o,p)*20)/20,MINSAL,maxAAV())}
 function offerModal(id,ext){const p=P(id);if(p.ask==null){p.ask=r05(ask(p)*rnd(1.02,1.12)*(p.mo!=null&&p.mo<30?1.15:1));p.pat=3;p.lock=false}termPref(p);
  const own=!!ext||!!p.exp;const nd=needAAV(p,own).need;offer={id,sal:nd,yrs:termPref(p),sb:0,cl:null,pr:0,resp:'',ext:!!ext,own,ctr:null};renderOffer()}
-function renderOffer(){renderOffer0();try{if(offer&&!offer.own&&!offer.ext){const p=P(offer.id),no=faRefuse(p);if(no){const b=document.getElementById('gm_mBody');if(b&&!b.querySelector('.faNo'))b.insertAdjacentHTML('afterbegin','<div class="faNo"><b>❌ NOT INTERESTED IN YOUR TEAM</b><span>'+esc(p.n)+' only wants to sign with a team that can win. Your team isn\'t good enough for a '+ovr(p)+' OVR free agent right now. Get better, or look at lower-rated players.</span></div>')}}}catch(e){}}
+function renderOffer(){renderOffer0();try{if(offer&&!offer.own&&!offer.ext){const p=P(offer.id),no=faRefuse(p),tx=faTax(interestOf(p,false),p),fp=faPref(p),b0=document.getElementById('gm_mBody');if(b0&&!b0.querySelector('.faPf'))b0.insertAdjacentHTML('afterbegin','<div class="faPf"><span>'+FAPREF[fp][0]+'</span><b>'+FAPREF[fp][1].toUpperCase()+'</b><small>'+FAPREF[fp][2]+'</small></div>');if(!no&&b0&&!b0.querySelector('.faTx')&&Math.abs(tx-1)>.02)b0.insertAdjacentHTML('afterbegin',fp==='role'&&tx<1?'<div class="faTx dn"><b>🔨 WANTS THE REBUILD −'+Math.round((1-tx)*100)+'%</b><span>'+esc(p.n)+' wants big minutes on a young team. He\'ll take less to be your guy.</span></div>':fp==='role'&&tx>1?'<div class="faTx up"><b>⏱ WANTS MORE ICE TIME +'+Math.round((tx-1)*100)+'%</b><span>Your lineup is stacked, so he wants extra money to sit lower in it.</span></div>':tx>1?'<div class="faTx up"><b>💸 BAD-TEAM TAX +'+Math.round((tx-1)*100)+'%</b><span>Your team isn\'t winning, so '+esc(p.n)+' wants extra money to sign here.</span></div>':'<div class="faTx dn"><b>🏆 CONTENDER DISCOUNT −'+Math.round((1-tx)*100)+'%</b><span>Players take a little less to chase a Cup with you.</span></div>');if(no){const b=document.getElementById('gm_mBody');if(b&&!b.querySelector('.faNo'))b.insertAdjacentHTML('afterbegin','<div class="faNo"><b>❌ NOT INTERESTED IN YOUR TEAM</b><span>'+esc(p.n)+' only wants to sign with a team that can win. Your team isn\'t good enough for a '+ovr(p)+' OVR free agent right now. Get better, or look at lower-rated players.</span></div>')}}}catch(e){}}
 function renderOffer0(){
  const p=P(offer.id),u=T(L.user),space=capSpace(u),{need,it}=needAAV(p,offer.own),maxY=offer.own?8:7,mx=maxAAV();offer.sal=clamp(offer.sal,MINSAL,mx);offer.yrs=Math.min(offer.yrs,maxY);
  const st=cStatus(p),rfa=p.exp&&p.rfa,qo=p.exp&&p.rfa?Math.max(MINSAL,r05((p.prevSal||MINSAL)*1.05)):0,total=offer.sal*offer.yrs;
@@ -49185,8 +49199,8 @@ function devBoxHtml(){const c=devCur();return '<div class="box devBox"><h3>🎮 
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();setTimeout(add,500)})();
 
 /* ===== free agents pick their team: bad teams can't land good players ===== */
-function faReq(p){const o=ovr(p);return o>=88?.78:o>=85?.7:o>=82?.6:o>=79?.48:o>=76?.36:o>=72?.22:.1}
-function faRefuse(p){try{if(!p||!L.fa||!L.fa.includes(p.id))return '';const it=interestOf(p,false),need=faReq(p);if(it.cont>=need)return '';
+function faReq(p){const o=ovr(p);return o>=90?.55:o>=87?.42:o>=84?.3:o>=81?.18:o>=78?.08:0}
+function faRefuse(p){try{if(!p||!L.fa||!L.fa.includes(p.id)||faPref(p)!=='win')return '';const it=interestOf(p,false),need=faReq(p);if(it.cont>=need-.12)return '';
  const lines=it.cont<.25?['"No chance. My client isn\'t signing with a team at the bottom of the league."','"He wants to win. You\'re not close."','"We\'re not interested in a rebuild. Thanks for calling."']:['"He likes the city, but he wants a real contender."','"Get better first. Then call me."','"He\'s looking at teams that can win now."'];
  return (p.agent||'Agent')+': '+lines[(p.id||0)%lines.length]+' ❌ '+esc(p.n)+' won\'t sign with you.'}catch(e){return ''}}
 
